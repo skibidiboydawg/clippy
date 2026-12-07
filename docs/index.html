@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Clippy" />
+  <meta name="theme-color" content="#090B0E" />
+  <title>Clippy Mobile · Your Clips</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #090b0e;
+      --surface: #11151b;
+      --surface-alt: #171d26;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f6fa;
+      --muted: #8b97a8;
+      --accent: #00e59b;
+      --accent-dim: rgba(0, 229, 155, 0.14);
+      --amber: #f5b942;
+      --amber-dim: rgba(245, 185, 66, 0.13);
+      --blue: #58a6ff;
+      --red: #ff5d6c;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+      min-height: 100dvh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    button, input { font: inherit; color: inherit; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: calc(10px + var(--safe-top)) 16px 12px;
+      background: rgba(9, 11, 14, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.mint { color: var(--accent); background: var(--accent-dim); border-color: rgba(0, 229, 155, 0.32); }
+    .pill.amber { color: var(--amber); background: var(--amber-dim); border-color: rgba(245, 185, 66, 0.35); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--accent);
+      color: #06140e;
+      border-color: transparent;
+    }
+    .btn.danger {
+      background: rgba(255, 93, 108, 0.14);
+      color: var(--red);
+      border-color: rgba(255, 93, 108, 0.38);
+    }
+    .btn.amber {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border-color: rgba(245, 185, 66, 0.38);
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px calc(32px + var(--safe-bottom));
+    }
+
+    .warn-box {
+      background: var(--amber-dim);
+      border: 1px solid rgba(245, 185, 66, 0.42);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .warn-title {
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .warn-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .auth-card {
+      max-width: 520px;
+      margin: 24px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .auth-card h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+    .auth-sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .text-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b0e13;
+      font-size: 13px;
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--accent); }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .check-row input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      flex: 1 1 200px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: rgba(0, 229, 155, 0.45);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .card:hover { border-color: rgba(0, 229, 155, 0.4); transform: translateY(-2px); }
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #050709;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .badge {
+      position: absolute;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(5, 7, 9, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .badge.tl { top: 8px; left: 8px; color: var(--amber); }
+    .badge.tl.ok { color: var(--blue); }
+    .badge.bl { bottom: 8px; left: 8px; font-variant-numeric: tabular-nums; }
+    .badge.br { bottom: 8px; right: 8px; color: var(--muted); }
+    .card-body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .card-title { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 6, 9, 0.94);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      padding: calc(12px + var(--safe-top)) 14px calc(16px + var(--safe-bottom));
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .modal-video-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      position: relative;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      max-height: 74dvh;
+      object-fit: contain;
+    }
+    .modal-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .hidden { display: none !important; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    details { margin-top: 12px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+    summary { cursor: pointer; font-weight: 600; color: var(--blue); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <img src="./icon.svg" alt="Clippy" />
+        <span>Clippy Mobile</span>
+      </div>
+      <div id="hdr-actions" style="display:flex;align-items:center;gap:8px;">
+        <span class="pill amber">14d Cloud Limit</span>
+        <button id="btn-refresh" class="btn hidden" style="padding:6px 10px;font-size:12px;">Refresh</button>
+        <button id="btn-logout" class="btn hidden" style="padding:6px 10px;font-size:12px;">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Auth / Onboarding Screen -->
+    <section id="view-auth" class="auth-card">
+      <h1>Your PC clips on iPhone</h1>
+      <p class="auth-sub">Connect the same Google account you linked in Clippy on PC to stream thumbnails &amp; MP4 clips securely from anywhere.</p>
+
+      <div class="warn-box">
+        <div class="warn-title">Important Storage &amp; 14-Day Expiry Notice</div>
+        <ul class="warn-list">
+          <li><strong>Uses YOUR Google Drive:</strong> Clips come from your own 15 GB free Google Drive folder (<code>Clippy Cloud Clips</code>). No third-party servers.</li>
+          <li><strong>14-Day Cloud Auto-Delete:</strong> Every synced clip automatically deletes from Google Drive after <strong>14 days (2 weeks)</strong>.</li>
+          <li><strong>PC Local Clips Stay Safe:</strong> Cloud deletion or expiration <em>never</em> deletes your PC file — you can re-upload anytime from Clippy on PC.</li>
+        </ul>
+        <label class="check-row">
+          <input id="chk-consent" type="checkbox" />
+          <span>I understand clips use my Google Drive and expire from the cloud after 14 days (PC clips stay safe).</span>
+        </label>
+      </div>
+
+      <label class="field-label" for="inp-cid">Google Cloud Web OAuth Client ID</label>
+      <input id="inp-cid" class="text-input" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" />
+
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
+        <button id="btn-signin" class="btn primary" disabled style="width:100%;padding:12px 16px;">Continue with Google Drive</button>
+        <p id="auth-err" class="hint" style="color:var(--red);margin:2px 0 0;"></p>
+      </div>
+
+      <details>
+        <summary>How to install on iPhone Home Screen + zero-cost setup</summary>
+        <p class="hint" style="margin:8px 0 4px;">
+          1. On iPhone Safari, tap <strong>Share → Add to Home Screen</strong> for a full-screen Medal-style app.<br />
+          2. No credit card is ever needed: in Google Cloud Console (free tier), create one Web OAuth Client ID with Authorized Origin <code>https://skibidiboydawg.github.io</code> (in the same project as your Clippy Desktop Client ID) and paste it above once.
+        </p>
+      </details>
+    </section>
+
+    <!-- Library Screen -->
+    <section id="view-lib" class="hidden">
+      <div class="warn-box" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="font-size:12.5px;">
+          <strong style="color:var(--amber);">Using your Google Drive · 14-day cloud retention.</strong>
+          <span style="color:var(--muted);">Expired clips delete only on Drive — PC local copies stay intact for re-upload.</span>
+        </div>
+        <span id="prune-badge" class="pill mint hidden"></span>
+      </div>
+
+      <div class="controls-row">
+        <input id="inp-search" class="search-input" type="search" placeholder="Search clips or games..." />
+        <div id="chips" class="chips"></div>
+      </div>
+
+      <div id="lib-status" class="hint" style="margin-bottom:12px;">Loading your Drive clips...</div>
+      <div id="grid" class="grid"></div>
+    </section>
+  </main>
+
+  <!-- Video Player Modal -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-head">
+      <div style="min-width:0;">
+        <div id="m-title" style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        <div id="m-meta" class="hint"></div>
+      </div>
+      <button id="m-close" class="btn">Close</button>
+    </div>
+    <div class="modal-video-box">
+      <div id="m-loader" class="hint" style="position:absolute;">Buffering clip stream...</div>
+      <video id="m-video" controls playsinline webkit-playsinline preload="metadata"></video>
+    </div>
+    <div class="modal-foot">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="m-download" class="btn primary">Save / Share Video</button>
+        <button id="m-del-cloud" class="btn danger">Delete Cloud Copy Only</button>
+      </div>
+      <span class="hint">Deletes from Google Drive only — PC keeps local MP4 for re-upload.</span>
+    </div>
+  </div>
+
+  <script>
+    const SCOPE = 'https://www.googleapis.com/auth/drive.file openid email';
+    const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
+    const LS_CID = 'clippy_web_client_id';
+    const LS_CONSENT = 'clippy_drive_consent';
+
+    let tokenClient = null;
+    let accessToken = null;
+    let allClips = [];
+    let activeGame = 'All';
+    let thumbUrlCache = new Map();
+    let currentVideoBlobUrl = null;
+    let activeClip = null;
+
+    const $ = (id) => document.getElementById(id);
+    const viewAuth = $('view-auth');
+    const viewLib = $('view-lib');
+    const chkConsent = $('chk-consent');
+    const inpCid = $('inp-cid');
+    const btnSignin = $('btn-signin');
+    const authErr = $('auth-err');
+
+    // Read #cid=... if opened from Clippy desktop QR/link
+    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const savedCid = hashParams.get('web_cid') || hashParams.get('cid') || localStorage.getItem(LS_CID) || '';
+    if (savedCid) inpCid.value = savedCid;
+    if (localStorage.getItem(LS_CONSENT) === '1') chkConsent.checked = true;
+
+    function syncSigninEnabled() {
+      const ok = chkConsent.checked && inpCid.value.trim().endsWith('.apps.googleusercontent.com');
+      btnSignin.disabled = !ok;
+    }
+    chkConsent.addEventListener('change', () => {
+      localStorage.setItem(LS_CONSENT, chkConsent.checked ? '1' : '0');
+      syncSigninEnabled();
+    });
+    inpCid.addEventListener('input', syncSigninEnabled);
+    syncSigninEnabled();
+
+    btnSignin.addEventListener('click', () => {
+      authErr.textContent = '';
+      const cid = inpCid.value.trim();
+      if (!cid) return;
+      localStorage.setItem(LS_CID, cid);
+      if (!window.google?.accounts?.oauth2) {
+        authErr.textContent = 'Google Identity script is still loading — wait 1 second and try again.';
+        return;
+      }
+      tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: cid,
+        scope: SCOPE,
+        callback: async (resp) => {
+          if (resp.error) {
+            authErr.textContent = `Google OAuth error: ${resp.error}`;
+            return;
+          }
+          accessToken = resp.access_token;
+          showLibrary();
+          await loadAndPruneClips();
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: '' });
+    });
+
+    $('btn-logout').addEventListener('click', () => {
+      if (accessToken && window.google?.accounts?.oauth2) {
+        window.google.accounts.oauth2.revoke(accessToken, () => {});
+      }
+      accessToken = null;
+      allClips = [];
+      for (const u of thumbUrlCache.values()) URL.revokeObjectURL(u);
+      thumbUrlCache.clear();
+      viewLib.classList.add('hidden');
+      viewAuth.classList.remove('hidden');
+      $('btn-refresh').classList.add('hidden');
+      $('btn-logout').classList.add('hidden');
+    });
+
+    $('btn-refresh').addEventListener('click', loadAndPruneClips);
+    $('inp-search').addEventListener('input', renderGrid);
+
+    function showLibrary() {
+      viewAuth.classList.add('hidden');
+      viewLib.classList.remove('hidden');
+      $('btn-refresh').classList.remove('hidden');
+      $('btn-logout').classList.remove('hidden');
+    }
+
+    async function gFetch(url, opts = {}) {
+      const headers = new Headers(opts.headers || {});
+      headers.set('Authorization', `Bearer ${accessToken}`);
+      const res = await fetch(url, { ...opts, headers });
+      if (res.status === 401) {
+        throw new Error('Session expired — tap Refresh or Sign out & sign back in.');
+      }
+      return res;
+    }
+
+    async function loadAndPruneClips() {
+      const status = $('lib-status');
+      status.textContent = 'Syncing clip index from your Google Drive...';
+      try {
+        const q = encodeURIComponent("trashed=false and appProperties has { key='clippy_role' and value='clip' }");
+        const fields = encodeURIComponent('files(id,name,size,createdTime,appProperties)');
+        const url = `${DRIVE_API}?q=${q}&orderBy=createdTime desc&pageSize=100&fields=${fields}`;
+        const res = await gFetch(url);
+        if (!res.ok) throw new Error(`Drive API ${res.status}`);
+        const data = await res.json();
+        const files = data.files || [];
+
+        const nowUnix = Math.floor(Date.now() / 1000);
+        const valid = [];
+        let pruned = 0;
+
+        for (const f of files) {
+          const props = f.appProperties || {};
+          const exp = Number(props.expires_at || 0);
+          if (exp > 0 && exp <= nowUnix) {
+            // 14 days elapsed -> delete ONLY Google Drive cloud copy
+            try {
+              await gFetch(`${DRIVE_API}/${f.id}`, { method: 'DELETE' });
+              if (props.thumb_id) {
+                await gFetch(`${DRIVE_API}/${props.thumb_id}`, { method: 'DELETE' }).catch(() => {});
+              }
+              pruned++;
+            } catch {}
+          } else {
+            valid.push(f);
+          }
+        }
+
+        const pb = $('prune-badge');
+        if (pruned > 0) {
+          pb.textContent = `Auto-cleaned ${pruned} expired (PC kept)`;
+          pb.classList.remove('hidden');
+        } else {
+          pb.classList.add('hidden');
+        }
+
+        allClips = valid;
+        buildGameChips();
+        renderGrid();
+      } catch (err) {
+        status.textContent = err.message || String(err);
+      }
+    }
+
+    function buildGameChips() {
+      const games = ['All'];
+      for (const c of allClips) {
+        const g = c.appProperties?.game;
+        if (g && !games.includes(g)) games.push(g);
+      }
+      const el = $('chips');
+      el.innerHTML = '';
+      for (const g of games) {
+        const b = document.createElement('button');
+        b.className = 'chip' + (g === activeGame ? ' active' : '');
+        b.textContent = g;
+        b.onclick = () => { activeGame = g; buildGameChips(); renderGrid(); };
+        el.appendChild(b);
+      }
+    }
+
+    function remainingLabel(expUnix) {
+      if (!expUnix) return '14d left';
+      const rem = expUnix - Math.floor(Date.now() / 1000);
+      if (rem <= 0) return 'Expired';
+      const d = Math.floor(rem / 86400);
+      if (d >= 1) return `${d}d left`;
+      const h = Math.max(1, Math.floor(rem / 3600));
+      return `${h}h left`;
+    }
+
+    function fmtSize(bytes) {
+      const b = Number(bytes || 0);
+      return `${(b / 1e6).toFixed(1)} MB`;
+    }
+
+    function fmtDur(s) {
+      const sec = Math.max(0, Math.round(Number(s || 0)));
+      if (!sec) return '';
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function renderGrid() {
+      const q = $('inp-search').value.trim().toLowerCase();
+      const grid = $('grid');
+      const filtered = allClips.filter((c) => {
+        const game = c.appProperties?.game || '';
+        if (activeGame !== 'All' && game !== activeGame) return false;
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || game.toLowerCase().includes(q);
+      });
+
+      $('lib-status').textContent = filtered.length === 0
+        ? 'No synced clips found yet. Sync a clip from Clippy PC!'
+        : `${filtered.length} synced clip${filtered.length === 1 ? '' : 's'} (auto-delete in 14 days from Drive)`;
+
+      grid.innerHTML = '';
+      for (const c of filtered) {
+        const props = c.appProperties || {};
+        const exp = Number(props.expires_at || 0);
+        const remSecs = exp ? exp - Math.floor(Date.now() / 1000) : 14 * 86400;
+        const card = document.createElement('article');
+        card.className = 'card';
+
+        const tw = document.createElement('div');
+        tw.className = 'thumb-wrap';
+        tw.onclick = () => openClip(c);
+
+        const fb = document.createElement('div');
+        fb.className = 'thumb-fallback';
+        fb.textContent = 'Tap to watch';
+        tw.appendChild(fb);
+
+        if (props.thumb_id) {
+          const img = document.createElement('img');
+          img.alt = c.name;
+          loadThumbInto(img, fb, props.thumb_id);
+          tw.appendChild(img);
+        }
+
+        const tl = document.createElement('span');
+        tl.className = 'badge tl' + (remSecs > 3 * 86400 ? ' ok' : '');
+        tl.textContent = remainingLabel(exp);
+        tw.appendChild(tl);
+
+        const dur = fmtDur(props.duration_secs);
+        if (dur) {
+          const bl = document.createElement('span');
+          bl.className = 'badge bl';
+          bl.textContent = dur;
+          tw.appendChild(bl);
+        }
+
+        const br = document.createElement('span');
+        br.className = 'badge br';
+        br.textContent = fmtSize(c.size);
+        tw.appendChild(br);
+
+        const body = document.createElement('div');
+        body.className = 'card-body';
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = c.name.replace(/\.mp4$/i, '');
+        const meta = document.createElement('div');
+        meta.className = 'card-meta';
+        meta.innerHTML = `<span>${props.game || 'Game Clip'}</span><span>Google Drive</span>`;
+        body.appendChild(title);
+        body.appendChild(meta);
+
+        card.appendChild(tw);
+        card.appendChild(body);
+        grid.appendChild(card);
+      }
+    }
+
+    async function loadThumbInto(img, fb, thumbId) {
+      if (thumbUrlCache.has(thumbId)) {
+        img.src = thumbUrlCache.get(thumbId);
+        fb.remove();
+        return;
+      }
+      try {
+        const res = await gFetch(`${DRIVE_API}/${thumbId}?alt=media`);
+        if (!res.ok) return;
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        thumbUrlCache.set(thumbId, url);
+        img.src = url;
+        fb.remove();
+      } catch {}
+    }
+
+    async function openClip(clip) {
+      activeClip = clip;
+      const modal = $('modal');
+      const vid = $('m-video');
+      const loader = $('m-loader');
+      $('m-title').textContent = clip.name.replace(/\.mp4$/i, '');
+      const exp = Number(clip.appProperties?.expires_at || 0);
+      $('m-meta').textContent = `${fmtSize(clip.size)} · ${remainingLabel(exp)} on Google Drive (PC file stays safe)`;
+      loader.textContent = 'Downloading clip stream from your Google Drive...';
+      loader.classList.remove('hidden');
+      vid.removeAttribute('src');
+      modal.classList.remove('hidden');
+
+      if (currentVideoBlobUrl) {
+        URL.revokeObjectURL(currentVideoBlobUrl);
+        currentVideoBlobUrl = null;
+      }
+
+      try {
+        const res = await gFetch(`${DRIVE_API}/${clip.id}?alt=media`);
+        if (!res.ok) throw new Error(`Download failed (${res.status})`);
+        const blob = await res.blob();
+        if (activeClip?.id !== clip.id) return;
+        currentVideoBlobUrl = URL.createObjectURL(new Blob([blob], { type: 'video/mp4' }));
+        vid.src = currentVideoBlobUrl;
+        loader.classList.add('hidden');
+        vid.play().catch(() => {});
+      } catch (err) {
+        loader.textContent = err.message || String(err);
+      }
+    }
+
+    $('m-close').addEventListener('click', () => {
+      $('m-video').pause();
+      $('m-video').removeAttribute('src');
+      $('modal').classList.add('hidden');
+      if (currentVideoBlobUrl) {
+        URL.revokeObjectURL(currentVideoBlobUrl);
+        currentVideoBlobUrl = null;
+      }
+      activeClip = null;
+    });
+
+    $('m-download').addEventListener('click', async () => {
+      if (!activeClip || !currentVideoBlobUrl) return;
+      try {
+        const resp = await fetch(currentVideoBlobUrl);
+        const blob = await resp.blob();
+        const file = new File([blob], activeClip.name, { type: 'video/mp4' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: activeClip.name });
+          return;
+        }
+      } catch {}
+      const a = document.createElement('a');
+      a.href = currentVideoBlobUrl;
+      a.download = activeClip.name;
+      a.click();
+    });
+
+    $('m-del-cloud').addEventListener('click', async () => {
+      if (!activeClip) return;
+      const ok = confirm(
+        `Delete "${activeClip.name}" from Google Drive only?\n\nYour local PC copy stays intact so you can re-upload anytime.`
+      );
+      if (!ok) return;
+      const target = activeClip;
+      await gFetch(`${DRIVE_API}/${target.id}`, { method: 'DELETE' });
+      if (target.appProperties?.thumb_id) {
+        await gFetch(`${DRIVE_API}/${target.appProperties.thumb_id}`, { method: 'DELETE' }).catch(() => {});
+      }
+      allClips = allClips.filter((c) => c.id !== target.id);
+      $('m-close').click();
+      renderGrid();
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
